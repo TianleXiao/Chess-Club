@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chess-club",
+  "compatibility_date": "2026-09-15",
+  "kv_namespaces": [
+    {
+      "binding": "CHESS_AUTH",
+      "id": "c32e4c34301f46118dbdc209480a1821"
+    }
+  ]
+}

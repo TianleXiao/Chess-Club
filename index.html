@@ -293,6 +293,13 @@
         }
 
         function enterArena(frameId, title, src) {
+            if (!window.ChessClubAuth || !window.ChessClubAuth.isAuthenticated()) {
+                if (window.ChessClubAuth) {
+                    window.ChessClubAuth.showToast('请先登录或注册后再开始对局', true);
+                    window.ChessClubAuth.openAuthModal('login');
+                }
+                return;
+            }
             document.getElementById('arenaTitleDisplay').textContent = title;
             document.getElementById('arenaContainer').classList.add('active');
 

@@ -65,6 +65,7 @@
         currentUser = null;
         await client.auth.signOut();
         updateStatsUI(null);
+        if (typeof window.exitArena === 'function') window.exitArena();
         showToast('您的账号已在其他设备登录，当前会话已下线', true);
         isSigningOutForConflict = false;
     }
@@ -199,6 +200,7 @@
         currentUser = null;
         await client.auth.signOut();
         updateStatsUI(null);
+        if (typeof window.exitArena === 'function') window.exitArena();
         showToast('已退出登录');
     }
 
@@ -264,7 +266,9 @@
         openAuthModal,
         closeAuthModal,
         signOut,
-        recordMatch
+        recordMatch,
+        isAuthenticated: () => Boolean(currentUser),
+        showToast
     };
 
     if (document.readyState === 'loading') {

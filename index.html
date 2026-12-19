@@ -93,10 +93,123 @@
             display: none;
             z-index: 100;
         }
+
+        .top-header {
+            max-width: 1280px;
+            margin: 0 auto 36px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            padding: 16px 24px;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            backdrop-filter: blur(24px);
+        }
+        .brand-title { font-size: 1.25rem; font-weight: 600; letter-spacing: 0.5px; }
+        .auth-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .btn-glass {
+            padding: 8px 18px;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255,255,255,0.06);
+            color: var(--text-main);
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+        .btn-glass:hover { border-color: var(--glass-border-hover); background: rgba(255,255,255,0.12); }
+        .btn-primary { background: #fff; color: #000; border-color: #fff; font-weight: 600; }
+        .btn-primary:hover { background: #e5e5e5; }
+        .stats-pill {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            background: rgba(0,0,0,0.35);
+            padding: 6px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--glass-border);
+        }
+        .stats-pill strong { color: var(--text-main); }
+
+        .auth-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+        .auth-modal.active { display: flex; }
+        .auth-box {
+            width: 100%;
+            max-width: 380px;
+            background: #121218;
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 28px;
+            position: relative;
+        }
+        .auth-box h2 { margin-bottom: 18px; font-size: 1.25rem; }
+        .auth-field { margin-bottom: 14px; }
+        .auth-field label { display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 6px; }
+        .auth-field input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255,255,255,0.05);
+            color: var(--text-main);
+            outline: none;
+        }
+        .auth-field input:focus { border-color: var(--accent-glow); }
+        .auth-error { color: #ff6b6b; font-size: 0.82rem; margin-bottom: 12px; display: none; }
+        .auth-toggle { margin-top: 14px; font-size: 0.82rem; color: var(--text-dim); text-align: center; }
+        .auth-toggle a { color: var(--accent-glow); text-decoration: none; }
+        .auth-toast {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            background: #16161f;
+            border: 1px solid var(--glass-border);
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 0.88rem;
+            z-index: 10001;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-10px);
+            transition: all 0.25s ease;
+        }
+        .auth-toast.show { opacity: 1; transform: translateY(0); }
     </style>
 </head>
 <body>
 <script src="auth.js"></script>
+
+    <header class="top-header">
+        <div class="brand-title">Chess Club BDC</div>
+        <div class="auth-actions" id="guestBar">
+            <button class="btn-glass" onclick="ChessClubAuth.openAuthModal('login')">登录</button>
+            <button class="btn-glass btn-primary" onclick="ChessClubAuth.openAuthModal('register')">注册</button>
+        </div>
+        <div class="auth-actions" id="userBar" style="display:none;">
+            <div class="stats-pill">
+                <span>👤 <strong id="navUsername">棋手</strong></span>
+                <span>胜 <strong id="navWins">0</strong></span>
+                <span>负 <strong id="navLosses">0</strong></span>
+                <span>和 <strong id="navDraws">0</strong></span>
+                <span>胜率 <strong id="navWinRate">0.0%</strong></span>
+            </div>
+            <button class="btn-glass" onclick="ChessClubAuth.signOut()">退出</button>
+        </div>
+    </header>
 
     <div class="matrix-grid" id="grid"></div>
 
@@ -109,7 +222,7 @@
         <div class="frame-wrapper">
             <div class="error-msg" id="errorMsg"></div>
             
-            <iframe id="frameInternationalChess" class="game-frame" data-src="Chess.html"></iframe>
+            <iframe id="frameInternationalChess" class="game-frame" data-src="chess.html"></iframe>
             <iframe id="frameChineseChess" class="game-frame" data-src="chinese-chess.html"></iframe>
             <iframe id="frameMilitaryFlag" class="game-frame" data-src="military-flag.html"></iframe>
             <iframe id="frameNavalFlag" class="game-frame" data-src="naval-flag.html"></iframe>
@@ -118,9 +231,36 @@
         </div>
     </div>
 
+    <div class="auth-modal" id="authModal" onclick="if(event.target===this)ChessClubAuth.closeAuthModal()">
+        <div class="auth-box">
+            <h2 id="authTitle">登录 Chess Club</h2>
+            <form id="authForm">
+                <div class="auth-field" id="usernameGroup" style="display:none;">
+                    <label for="authUsername">用户名</label>
+                    <input type="text" id="authUsername" placeholder="输入昵称">
+                </div>
+                <div class="auth-field">
+                    <label for="authEmail">邮箱</label>
+                    <input type="email" id="authEmail" required placeholder="you@example.com">
+                </div>
+                <div class="auth-field">
+                    <label for="authPassword">密码</label>
+                    <input type="password" id="authPassword" required minlength="6" placeholder="至少 6 位">
+                </div>
+                <div class="auth-error" id="authError"></div>
+                <button type="submit" id="authSubmitBtn" class="btn-glass btn-primary" style="width:100%;padding:10px;">登录</button>
+            </form>
+            <div class="auth-toggle" id="authToggleText"></div>
+        </div>
+    </div>
+
+    <div class="auth-toast" id="authToast"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-auth.js"></script>
     <script>
         const games = [
-            { id: "frameInternationalChess", title: "国际象棋", src: "Chess.html", icon: "♞" },
+            { id: "frameInternationalChess", title: "国际象棋", src: "chess.html", icon: "♞" },
             { id: "frameChineseChess", title: "中国象棋", src: "chinese-chess.html", icon: "帥" },
             { id: "frameMilitaryFlag", title: "军棋", src: "military-flag.html", icon: "⚑" },
             { id: "frameNavalFlag", title: "航海棋", src: "naval-flag.html", icon: "⚓" },
